@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="An accessible web-based flashcards application for learning and memorization with support for multiple decks, shuffling, and search functionality." />
+  <title>Flashcards App - Learn and Memorize</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header class="app-header" role="banner">
+    <div class="brand-row">
+      <div class="brand-icon" aria-hidden="true">
+        <img src="assets/icon-card.svg" alt="" />
+      </div>
+      <div>
+        <p class="eyebrow-text">Flashcards Studio</p>
+        <h1>Flashcards App</h1>
+      </div>
+    </div>
+    <button class="button button-primary new-deck-btn" aria-label="Create new deck">+ New Deck</button>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h2>Decks</h2>
+        <p>Pick a deck or add a new one.</p>
+      </div>
+      <ul class="deck-list"></ul>
+    </nav>
+
+    <main class="main-content" id="main-content">
+      <section class="deck-header">
+        <div>
+          <p class="section-label">Active deck</p>
+          <h2 class="deck-title">Geography</h2>
+        </div>
+        <span class="meta-pill" id="card-count" aria-live="polite" aria-atomic="true">1 card</span>
+      </section>
+
+      <div class="toolbar">
+        <input type="text" placeholder="Search cards..." class="search-input" aria-label="Search cards by front or back text" />
+        <div class="toolbar-actions">
+          <button class="button button-secondary shuffle-btn" aria-label="Shuffle cards in this deck">Shuffle</button>
+          <button class="button button-primary new-card-btn" aria-label="Create new card">New Card</button>
+        </div>
+      </div>
+      <div id="status-announcements" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <section class="card-area" aria-label="Current flashcard">
+        <div class="card" role="img" aria-label="Flashcard: question on front, answer on back. Press Flip button to reveal answer">
+          <div class="card-inner">
+            <div class="card-front">What is the capital of France?</div>
+            <div class="card-back">Paris</div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="button button-secondary edit-card-btn" aria-label="Edit current card">Edit</button>
+          <button class="button button-danger delete-card-btn" aria-label="Delete current card">Delete</button>
+        </div>
+      </section>
+
+      <div class="controls">
+        <button class="button button-secondary prev-btn" aria-label="Go to previous card (Keyboard: Left arrow)">Previous</button>
+        <button class="button button-primary flip-btn" aria-label="Flip card to reveal answer (Keyboard: Space)">Flip</button>
+        <button class="button button-secondary next-btn" aria-label="Go to next card (Keyboard: Right arrow)">Next</button>
+      </div>
+    </main>
+  </div>
+
+  <footer class="app-footer" role="contentinfo">
+    <p>Use the buttons or keyboard to navigate. Press H for help about keyboard shortcuts.</p>
+  </footer>
+
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="close" aria-label="Close modal">&times;</button>
+      <h3 id="modal-title">New Deck</h3>
+      <form id="deck-form">
+        <label for="deck-name">Deck Name<span class="required-indicator" aria-label="required">*</span></label>
+        <input type="text" id="deck-name" required aria-describedby="deck-name-help" autocomplete="off" />
+        <div id="deck-name-help" class="sr-only">Enter a name for the new deck. Use letters, numbers, and spaces.</div>
+        <div class="form-actions">
+          <button type="button" class="button button-danger" id="delete-deck-btn" style="display:none;">Delete Deck</button>
+          <button type="submit" class="button button-primary">Save Deck</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="card-modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
+      <button class="close" aria-label="Close modal">&times;</button>
+      <h3 id="card-modal-title">New Card</h3>
+      <form id="card-form">
+        <label for="card-front">Front<span class="required-indicator" aria-label="required">*</span></label>
+        <textarea id="card-front" required aria-describedby="card-front-help" placeholder="Enter the question or prompt"></textarea>
+        <div id="card-front-help" class="sr-only">Enter the front text of the card, typically a question or prompt.</div>
+
+        <label for="card-back">Back<span class="required-indicator" aria-label="required">*</span></label>
+        <textarea id="card-back" required aria-describedby="card-back-help" placeholder="Enter the answer or response"></textarea>
+        <div id="card-back-help" class="sr-only">Enter the back text of the card, typically an answer or response.</div>
+
+        <div class="form-actions">
+          <button type="button" class="button button-danger" id="delete-card-btn" style="display:none;" aria-label="Delete this card">Delete Card</button>
+          <button type="submit" class="button button-primary" aria-label="Save card changes">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
