@@ -12,28 +12,35 @@ A simple web-based flashcards application for learning and memorization.
 
 - `index.html` - Main HTML structure
 - `styles.css` - Styling for the app
+- `storage.js` - LocalStorage persistence helpers
 - `app.js` - JavaScript functionality
 - `assets/` - Directory containing icon files
 
 ## Usage
 
-1. Open `index.html` in a web browser.
-2. Click the "Show Answer" button to reveal the answer.
-3. Click again to hide it.
+1. Open `index.html` in a web browser or serve the folder with a local HTTP server.
+2. Use the deck controls to create, edit, or remove decks and cards.
+3. Click the "Flip" button or press `Space` to reveal the answer.
+4. Type in the search box to filter cards by front or back text.
+5. Clearing the search restores the full deck view.
 
 ## Customization
 
-- Edit `index.html` to change the question and answer.
+- Edit `index.html` to change the structure or layout.
 - Modify `styles.css` for visual changes.
-- Update `app.js` for additional functionality.
+- Update `storage.js` to adjust persistence behavior.
+- Update `app.js` for additional functionality or search behavior.
 
 ## Requirements
 
 - Support multiple decks, where each deck contains cards with front and back text.
 - Allow creating, editing, and deleting decks and cards.
 - Implement study mode with card flipping, next/previous navigation, and shuffling.
-- Enable search and filtering within a deck by keyword.
+- Enable search and filtering within a deck by keyword, with case-insensitive matching.
+- Show match counts for filtered search results.
 - Persist data using LocalStorage for decks, cards, and the last active deck.
+- Restore deck state on reload without losing cards or the active deck.
+- Avoid overwriting LocalStorage state incorrectly and keep search as a view-only filter.
 - Ensure responsive layout and basic accessibility features like labels, focus management, and keyboard navigation.
 - Provide a clean, readable user interface.
 
