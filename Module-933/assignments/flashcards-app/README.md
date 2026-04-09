@@ -105,6 +105,6 @@ To test the accessibility features:
 
 - AI saved time in the setting up the whole project structure, the Html skeleton.
 -  AI bug I identified was some of the button as not functioning properly, I had to re-prompt the ai agent to identify the issue and fix it
-- 
-- 
--
+- made sure application does not crash because of "Null"
+- check accessibility improvements added so far in accessibility section here
+- gave the the Agent a screen shot of the result/output and re-prompt for improvements
