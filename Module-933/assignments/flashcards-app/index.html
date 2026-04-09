@@ -41,7 +41,10 @@
       </section>
 
       <div class="toolbar">
-        <input type="text" placeholder="Search cards..." class="search-input" aria-label="Search cards by front or back text" />
+        <div class="search-block">
+          <input type="text" placeholder="Search cards..." class="search-input" aria-label="Search cards by front or back text" />
+          <p class="search-meta" id="search-count" aria-live="polite" aria-atomic="true">Showing all cards</p>
+        </div>
         <div class="toolbar-actions">
           <button class="button button-secondary shuffle-btn" aria-label="Shuffle cards in this deck">Shuffle</button>
           <button class="button button-primary new-card-btn" aria-label="Create new card">New Card</button>
@@ -111,6 +114,7 @@
     </div>
   </div>
 
+  <script src="storage.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

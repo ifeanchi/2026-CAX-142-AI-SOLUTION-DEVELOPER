@@ -84,15 +84,92 @@ class Modal {
   }
 }
 
-let decks = [
-  { id: 1, name: 'Geography', cards: [{ front: 'What is the capital of France?', back: 'Paris' }] },
-  { id: 2, name: 'History', cards: [] },
-  { id: 3, name: 'Science', cards: [] }
+const DEFAULT_DECKS = [
+  {
+    id: 1,
+    name: 'Geography',
+    cards: [
+      { front: 'What is the capital of France?', back: 'Paris' },
+      { front: 'Which river runs through London?', back: 'Thames' },
+      { front: 'What is the largest desert in the world?', back: 'Sahara' }
+    ]
+  },
+  {
+    id: 2,
+    name: 'History',
+    cards: [
+      { front: 'Who was the first President of the United States?', back: 'George Washington' },
+      { front: 'Which year did the Berlin Wall fall?', back: '1989' }
+    ]
+  },
+  {
+    id: 3,
+    name: 'Science',
+    cards: [
+      { front: 'What planet is known as the Red Planet?', back: 'Mars' },
+      { front: 'What is H2O commonly known as?', back: 'Water' }
+    ]
+  }
 ];
-let activeDeckId = 1;
-let currentCardIndex = 0;
+
+const storedState = typeof loadState === 'function' ? loadState() : null;
+
+function resolveActiveDeckId(id) {
+  if (!Array.isArray(decks)) return null;
+  return decks.some(deck => deck.id === id) ? id : decks[0]?.id ?? null;
+}
+
+let decks = Array.isArray(storedState?.decks) ? storedState.decks : DEFAULT_DECKS;
+let activeDeckId = resolveActiveDeckId(typeof storedState?.activeDeckId === 'number' ? storedState.activeDeckId : DEFAULT_DECKS[0].id);
+let currentCardIndex = typeof storedState?.currentCardIndex === 'number' && storedState.currentCardIndex >= 0 ? storedState.currentCardIndex : 0;
 let editingDeckId = null;
 let editingCardIndex = null;
+let searchQuery = '';
+let visibleCardIndexes = [];
+
+function getFilteredIndexes(deck, query) {
+  if (!deck || !deck.cards.length) {
+    return [];
+  }
+
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return deck.cards.map((_, index) => index);
+  }
+
+  return deck.cards.reduce((matches, card, index) => {
+    const rawText = `${card.front} ${card.back}`.toLowerCase();
+    if (rawText.includes(normalizedQuery)) {
+      matches.push(index);
+    }
+    return matches;
+  }, []);
+}
+
+function updateSearchCount() {
+  const searchCount = document.getElementById('search-count');
+  const activeDeck = getActiveDeck();
+  const totalCards = activeDeck ? activeDeck.cards.length : 0;
+
+  if (!searchCount) return;
+
+  if (!searchQuery) {
+    searchCount.textContent = `Showing all ${totalCards} ${totalCards === 1 ? 'card' : 'cards'}`;
+    return;
+  }
+
+  const matches = visibleCardIndexes.length;
+  searchCount.textContent = `${matches} match${matches === 1 ? '' : 'es'} of ${totalCards} ${totalCards === 1 ? 'card' : 'cards'}`;
+}
+
+function persistAppState() {
+  if (typeof saveState !== 'function') return;
+  saveState({
+    decks,
+    activeDeckId,
+    currentCardIndex
+  });
+}
 
 const modal = new Modal('modal');
 const cardModal = new Modal('card-modal');
@@ -149,8 +226,10 @@ function getActiveDeck() {
 function setActiveDeck(id) {
   activeDeckId = id;
   currentCardIndex = 0;
+  visibleCardIndexes = getFilteredIndexes(getActiveDeck(), searchQuery);
   renderDecks();
   updateMain();
+  persistAppState();
 }
 
 function updateMain() {
@@ -166,35 +245,42 @@ function updateMain() {
     if (cardCount) {
       cardCount.textContent = `${totalCards} ${totalCards === 1 ? 'card' : 'cards'}`;
     }
-    
-    if (activeDeck.cards.length > 0) {
+
+    visibleCardIndexes = getFilteredIndexes(activeDeck, searchQuery);
+
+    if (!visibleCardIndexes.length) {
+      card.querySelector('.card-front').textContent = searchQuery ? `No cards match "${searchQuery}"` : 'No cards in this deck.';
+      card.querySelector('.card-back').textContent = '';
+      cardActions.style.display = 'none';
+      currentCardIndex = Math.min(currentCardIndex, activeDeck.cards.length - 1);
+      announce(searchQuery ? `No cards match "${searchQuery}"` : 'No cards in this deck');
+    } else {
+      if (!visibleCardIndexes.includes(currentCardIndex)) {
+        currentCardIndex = visibleCardIndexes[0];
+      }
       currentCardIndex = Math.min(currentCardIndex, activeDeck.cards.length - 1);
       const cardData = activeDeck.cards[currentCardIndex];
       card.querySelector('.card-front').textContent = cardData.front;
       card.querySelector('.card-back').textContent = cardData.back;
       cardActions.style.display = 'flex';
       
-      // Update card ARIA label
-      cardElement.setAttribute('aria-label', `Card ${currentCardIndex + 1} of ${totalCards}: Question: ${cardData.front}`);
-      
-      // Announce current card to screen readers
-      announce(`Card ${currentCardIndex + 1} of ${totalCards}. Front: ${cardData.front.substring(0, 100)}`);
-    } else {
-      card.querySelector('.card-front').textContent = 'No cards in this deck.';
-      card.querySelector('.card-back').textContent = '';
-      cardActions.style.display = 'none';
-      currentCardIndex = 0;
-      announce('No cards in this deck');
+      const visibleCardPosition = visibleCardIndexes.indexOf(currentCardIndex) + 1;
+      cardElement.setAttribute('aria-label', `Card ${visibleCardPosition} of ${visibleCardIndexes.length}: Question: ${cardData.front}`);
+      announce(`Card ${visibleCardPosition} of ${visibleCardIndexes.length}. Front: ${cardData.front.substring(0, 100)}`);
     }
+
+    updateSearchCount();
   } else {
     deckTitle.textContent = 'No Decks';
     card.querySelector('.card-front').textContent = 'Create a deck to get started.';
     card.querySelector('.card-back').textContent = '';
     cardActions.style.display = 'none';
+    updateSearchCount();
     announce('Create a deck to get started');
   }
 
   card.classList.remove('is-flipped');
+  persistAppState();
 }
 
 function openDeckModal(deck, opener) {
@@ -336,7 +422,12 @@ cardArea.addEventListener('click', (e) => {
 prevBtn.addEventListener('click', () => {
   const activeDeck = getActiveDeck();
   if (!activeDeck || !activeDeck.cards.length) return;
-  currentCardIndex = (currentCardIndex - 1 + activeDeck.cards.length) % activeDeck.cards.length;
+
+  const indexes = visibleCardIndexes.length ? visibleCardIndexes : activeDeck.cards.map((_, index) => index);
+  const currentIndex = indexes.indexOf(currentCardIndex);
+  const nextVisible = currentIndex > 0 ? indexes[currentIndex - 1] : indexes[indexes.length - 1];
+  currentCardIndex = nextVisible;
+
   updateMain();
   announce(`Navigated to previous card`);
 });
@@ -344,7 +435,11 @@ prevBtn.addEventListener('click', () => {
 nextBtn.addEventListener('click', () => {
   const activeDeck = getActiveDeck();
   if (!activeDeck || !activeDeck.cards.length) return;
-  currentCardIndex = (currentCardIndex + 1) % activeDeck.cards.length;
+
+  const indexes = visibleCardIndexes.length ? visibleCardIndexes : activeDeck.cards.map((_, index) => index);
+  const currentIndex = indexes.indexOf(currentCardIndex);
+  currentCardIndex = currentIndex === -1 || currentIndex === indexes.length - 1 ? indexes[0] : indexes[currentIndex + 1];
+
   updateMain();
   announce(`Navigated to next card`);
 });
@@ -358,7 +453,10 @@ flipBtn.addEventListener('click', () => {
 shuffleBtn.addEventListener('click', () => {
   const activeDeck = getActiveDeck();
   if (!activeDeck || !activeDeck.cards.length) return;
-  currentCardIndex = Math.floor(Math.random() * activeDeck.cards.length);
+
+  const indexes = visibleCardIndexes.length ? visibleCardIndexes : activeDeck.cards.map((_, index) => index);
+  currentCardIndex = indexes[Math.floor(Math.random() * indexes.length)];
+
   updateMain();
   announce('Deck shuffled, showing random card');
 });
@@ -424,19 +522,49 @@ deckList.addEventListener('keydown', (e) => {
   }
 });
 
-searchInput.addEventListener('input', () => {
+const handleSearchInput = debounce(() => {
   const activeDeck = getActiveDeck();
-  const query = searchInput.value.trim().toLowerCase();
-  if (!activeDeck || !activeDeck.cards.length || !query) return;
-  const matchIndex = activeDeck.cards.findIndex(card => card.front.toLowerCase().includes(query) || card.back.toLowerCase().includes(query));
-  if (matchIndex !== -1) {
-    currentCardIndex = matchIndex;
+  searchQuery = searchInput.value.trim().toLowerCase();
+
+  if (!activeDeck || !activeDeck.cards.length) {
     updateMain();
-    announce(`Found card matching "${query}"`);
-  } else {
-    announce(`No cards found matching "${query}"`);
+    return;
   }
-});
+
+  visibleCardIndexes = getFilteredIndexes(activeDeck, searchQuery);
+
+  if (!searchQuery) {
+    currentCardIndex = Math.min(currentCardIndex, activeDeck.cards.length - 1);
+    updateMain();
+    announce('Search cleared, showing all cards');
+    return;
+  }
+
+  if (!visibleCardIndexes.length) {
+    currentCardIndex = 0;
+    updateMain();
+    announce(`No cards found matching "${searchQuery}"`);
+    return;
+  }
+
+  if (!visibleCardIndexes.includes(currentCardIndex)) {
+    currentCardIndex = visibleCardIndexes[0];
+  }
+
+  updateMain();
+  announce(`${visibleCardIndexes.length} card${visibleCardIndexes.length === 1 ? '' : 's'} matched "${searchQuery}"`);
+}, 300);
+
+searchInput.addEventListener('input', handleSearchInput);
+
+function debounce(fn, delay) {
+  let timerId;
+  return (...args) => {
+    clearTimeout(timerId);
+    timerId = setTimeout(() => fn(...args), delay);
+  };
+}
+
 
 // Initialize app
 renderDecks();
